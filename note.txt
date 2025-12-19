@@ -1,0 +1,218 @@
+import 'package:flutter/material.dart';
+import 'dart:math';
+import '../../models/grocery.dart';
+
+class NewItem extends StatefulWidget {
+  const NewItem({super.key});
+
+  @override
+  State<NewItem> createState() {
+    return _NewItemState();
+  }
+}
+
+class _NewItemState extends State<NewItem> {
+
+  // Default settings
+  static const defaultName = "New grocery";
+  static const defaultQuantity = 1;
+  static const defaultCategory = GroceryCategory.fruit;
+
+  // Inputs
+  final _nameController = TextEditingController();
+  final _quantityController = TextEditingController();
+  GroceryCategory _selectedCategory = defaultCategory;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Initialize intputs with default settings
+    _nameController.text = defaultName;
+    _quantityController.text = defaultQuantity.toString();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+
+    // Dispose the controlers
+    _nameController.dispose();
+    _quantityController.dispose();
+  }
+
+  void onReset() {
+    setState(() {
+      _nameController.text = defaultName;
+      _quantityController.text = defaultQuantity.toString();
+      _selectedCategory = defaultCategory;
+    });
+  }
+
+  void onAdd() {
+    final enteredName = _nameController.text.trim();
+    final enteredQuantity = int.tryParse(_quantityController.text);
+
+    if (enteredName.isEmpty || enteredQuantity == null || enteredQuantity <= 0) {
+      return;
+    }
+
+    final newGrocery = Grocery(
+      id: Random().nextDouble().toString(),
+      name: enteredName,
+      quantity: enteredQuantity,
+      category: _selectedCategory,
+    );
+
+    Navigator.of(context).pop(newGrocery);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Add a new item')),
+      body: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            TextField(
+              controller: _nameController,
+              maxLength: 50,
+              decoration: const InputDecoration(label: Text('Name')),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _quantityController,
+                    decoration: const InputDecoration(label: Text('Quantity')),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<GroceryCategory>(
+                    initialValue: _selectedCategory,
+                    items: GroceryCategory.values.map((category) {
+                      return DropdownMenuItem(
+                        value: category,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 15,
+                              height: 15,
+                              color: category.color,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(category.label),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() {
+                          _selectedCategory = value;
+                        });
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: onReset, child: const Text('Reset')),
+                ElevatedButton(
+                  onPressed: onAdd,
+                  child: const Text('Add Item'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+
+import 'package:flutter/material.dart';
+import '../../data/mock_grocery_repository.dart';
+import '../../models/grocery.dart';
+import 'grocery_form.dart';
+
+class GroceryList extends StatefulWidget {
+  const GroceryList({super.key});
+
+  @override
+  State<GroceryList> createState() => _GroceryListState();
+}
+
+class _GroceryListState extends State<GroceryList> {
+  final List<Grocery> _groceries = List.from(dummyGroceryItems);
+
+
+  Future<void> onCreate() async {
+    final newItem = await Navigator.of(context).push<Grocery>(
+      MaterialPageRoute(
+        builder: (ctx) => const NewItem(),
+      ),
+    );
+
+    if (newItem == null) return;
+
+    setState(() {
+      _groceries.add(newItem);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget content = const Center(child: Text('No items added yet.'));
+
+
+    if (_groceries.isNotEmpty) {
+      content = ListView.builder(
+        itemCount: _groceries.length,
+        itemBuilder: (context, index) {
+          return GroceryTile(
+            grocery: _groceries[index],
+          );
+        },
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Your Groceries'),
+        actions: [
+          IconButton(
+            onPressed: onCreate,
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+      body: content,
+    );
+  }
+}
+
+class GroceryTile extends StatelessWidget {
+  const GroceryTile({super.key, required this.grocery});
+
+  final Grocery grocery;
+
+  @override
+  Widget build(BuildContext context) {
+    return  ListTile(
+      leading: Container(color: grocery.category.color, width: 15, height: 15,),
+      title: Text(grocery.name),
+      trailing: Text(grocery.quantity.toString()),
+    );
+  }
+}
