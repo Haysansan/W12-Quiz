@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'dart:math';
 import '../../models/grocery.dart';
 
 class NewItem extends StatefulWidget {
@@ -14,7 +14,7 @@ class NewItem extends StatefulWidget {
 class _NewItemState extends State<NewItem> {
 
   // Default settings
-  static const defautName = "New grocery";
+  static const defaultName = "New grocery";
   static const defaultQuantity = 1;
   static const defaultCategory = GroceryCategory.fruit;
 
@@ -28,7 +28,7 @@ class _NewItemState extends State<NewItem> {
     super.initState();
 
     // Initialize intputs with default settings
-    _nameController.text = defautName;
+    _nameController.text = defaultName;
     _quantityController.text = defaultQuantity.toString();
   }
 
@@ -42,11 +42,29 @@ class _NewItemState extends State<NewItem> {
   }
 
   void onReset() {
-    // Will be implemented later - Reset all fields to the initial values
+    setState(() {
+      _nameController.text = defaultName;
+      _quantityController.text = defaultQuantity.toString();
+      _selectedCategory = defaultCategory;
+    });
   }
 
   void onAdd() {
-    // Will be implemented later - Create and return the new grocery
+    final enteredName = _nameController.text.trim();
+    final enteredQuantity = int.tryParse(_quantityController.text);
+
+    if (enteredName.isEmpty || enteredQuantity == null || enteredQuantity <= 0) {
+      return;
+    }
+
+    final newGrocery = Grocery(
+      id: Random().nextDouble().toString(),
+      name: enteredName,
+      quantity: enteredQuantity,
+      category: _selectedCategory,
+    );
+
+    Navigator.of(context).pop(newGrocery);
   }
 
   @override
@@ -76,7 +94,22 @@ class _NewItemState extends State<NewItem> {
                 Expanded(
                   child: DropdownButtonFormField<GroceryCategory>(
                     initialValue: _selectedCategory,
-                    items: [  ],
+                    items: GroceryCategory.values.map((category) {
+                      return DropdownMenuItem(
+                        value: category,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 15,
+                              height: 15,
+                              color: category.color,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(category.label),
+                          ],
+                        ),
+                      );
+                    }).toList(),
                     onChanged: (value) {
                       if (value != null) {
                         setState(() {
